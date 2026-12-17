@@ -1,4 +1,4 @@
-﻿#requires -Version 5.1
+#requires -Version 5.1
 <#
   Muse from Meta - Windows installer (sideloads the official Meta-signed Store package)
   Usage (send this line to an AI assistant, or paste into PowerShell):
