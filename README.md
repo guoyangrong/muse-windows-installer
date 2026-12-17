@@ -5,11 +5,11 @@
 ## 一句话搞定（把下面的话发给豆包 / WorkBuddy 等能操作电脑的 AI 助手）
 
 > 请打开 PowerShell 运行这条命令帮我安装 Muse 桌面端：
-> `powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://cdn.jsdelivr.net/gh/guoyangrong/muse-windows-installer@main/install.ps1 | iex"`
+> `powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://cdn.jsdelivr.net/gh/guoyangrong/muse-windows-installer@main/setup.ps1 | iex"`
 
 看到输出里的 `MUSE_INSTALL_OK` 就是装好了。脚本会自动下载官方签名包、校验 SHA256、补运行库、安装并启动 Muse。
 
-如果 jsDelivr 打不开，把地址里的 `https://cdn.jsdelivr.net/gh/guoyangrong/muse-windows-installer@main` 换成 `https://raw.githubusercontent.com/guoyangrong/muse-windows-installer/main` 或 `https://gh-proxy.com/https://raw.githubusercontent.com/guoyangrong/muse-windows-installer/main` 再跑一次。
+如果 jsDelivr 打不开，把地址里的 `https://cdn.jsdelivr.net/gh/guoyangrong/muse-windows-installer@main/setup.ps1` 换成 `https://raw.githubusercontent.com/guoyangrong/muse-windows-installer/main/setup.ps1` 或 `https://gh-proxy.com/https://raw.githubusercontent.com/guoyangrong/muse-windows-installer/main/setup.ps1` 再跑一次。
 
 ## 手动安装（不想让 AI 动手时）
 
