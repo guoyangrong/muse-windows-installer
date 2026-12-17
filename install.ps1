@@ -1,10 +1,10 @@
 ﻿#requires -Version 5.1
 <#
-  Muse from Meta · Windows 一键安装（旁加载微软商店官方签名包）
-  用法（发给 AI 助手 / 手动都行）：
+  Muse from Meta - Windows installer (sideloads the official Meta-signed Store package)
+  Usage (send this line to an AI assistant, or paste into PowerShell):
     powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://cdn.jsdelivr.net/gh/guoyangrong/muse-windows-installer@main/install.ps1 | iex"
-  同目录下如果有 Muse.msixbundle，则直接用本地包安装（离线模式）。
-  正常使用不需要参数。测试参数：-VerifyOnly  -NoLaunch  -LocalDir <dir>
+  If Muse.msixbundle sits next to this script, the local file is used (offline mode).
+  Test switches: -LocalDir <dir>  -VerifyOnly  -NoLaunch
 #>
 param(
   [string]$LocalDir,
@@ -12,7 +12,6 @@ param(
   [switch]$NoLaunch
 )
 $ErrorActionPreference = 'Stop'
-try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 $ProgressPreference = 'SilentlyContinue'
 
 $Repo         = 'guoyangrong/muse-windows-installer'
@@ -20,35 +19,35 @@ $AssetBundle  = 'Muse.msixbundle'
 $AssetRuntime = 'WindowsAppRuntime-2.7.2-x64.msix'
 $AssetSums    = 'SHA256SUMS.txt'
 
-function Say([string]$m, [string]$c = 'Gray') { Write-Host ('==> ' + $m) -ForegroundColor $c }
+function Say([string]$m) { Write-Host ('==> ' + $m) }
 function Fail([string]$reason, [string]$msg) {
-  Write-Host ('MUSE_INSTALL_FAILED reason=' + $reason) -ForegroundColor Red
-  if ($msg) { Write-Host $msg -ForegroundColor Red }
+  Write-Host ('MUSE_INSTALL_FAILED reason=' + $reason)
+  if ($msg) { Write-Host $msg }
   exit 1
 }
 
-Say 'Muse from Meta 一键安装 (官方签名包旁加载)' 'Cyan'
+Say 'Muse from Meta installer (official signed package sideload)'
 
-# 1) 系统检查
+# 1) system check
 $osv = [Environment]::OSVersion.Version
-if ($osv.Build -lt 19041) { Fail ('os_too_old_' + $osv.Build) '需要 Windows 10 19041 或更高版本（Windows 11 均可）。' }
+if ($osv.Build -lt 19041) { Fail ('os_too_old_' + $osv.Build) 'Windows 10 19041 or later is required (Windows 11 is fine).' }
 $procArch = $env:PROCESSOR_ARCHITECTURE
 $isArm = ($procArch -eq 'ARM64')
-Say ('系统 Windows build ' + $osv.Build + ' / ' + $procArch)
+Say ('Windows build ' + $osv.Build + ' / ' + $procArch)
 
-# 2) 已安装？
+# 2) already installed?
 $inst = Get-AppxPackage -Name 'Facebook.Muse' -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($inst -and $inst.Status -eq 'Ok') {
-  Say ('已安装 Muse ' + $inst.Version + ' (' + $inst.Architecture + ')，无需重装。') 'Green'
+  Say ('Muse ' + $inst.Version + ' (' + $inst.Architecture + ') is already installed. Nothing to do.')
   Write-Host ('MUSE_ALREADY_INSTALLED version=' + $inst.Version)
   if (-not $NoLaunch) {
     Start-Process 'explorer.exe' -ArgumentList ('shell:AppsFolder\' + $inst.PackageFamilyName + '!App')
-    Say '已尝试启动 Muse。窗口没弹出就看右下角托盘（可能在 ^ 里）的 Muse 图标。'
+    Say 'Launched Muse. If no window shows up, click the Muse icon in the system tray (inside ^).'
   }
   exit 0
 }
 
-# 3) 找本地包；没有就下载
+# 3) local bundle or download
 if (-not $LocalDir) {
   if ($PSScriptRoot) { $LocalDir = $PSScriptRoot }
 }
@@ -58,7 +57,6 @@ if ($LocalDir) {
   if ($cand) { $localBundle = $cand.FullName }
 }
 
-$work = $null
 function Get-Asset([string]$name, [string]$dest) {
   $bases = @()
   $bases += ('https://github.com/' + $Repo + '/releases/latest/download')
@@ -67,27 +65,27 @@ function Get-Asset([string]$name, [string]$dest) {
   $bases += ('https://ghfast.top/https://github.com/' + $Repo + '/releases/latest/download')
   foreach ($b in $bases) {
     try {
-      Say ('下载 ' + $name + ' <- ' + $b)
+      Say ('Downloading ' + $name + ' <- ' + $b)
       Invoke-WebRequest -Uri ($b + '/' + $name) -OutFile $dest -UseBasicParsing -TimeoutSec 900
       if ((Test-Path $dest) -and ((Get-Item $dest).Length -gt 0)) { return }
     } catch {
-      Say ('  该源失败: ' + $_.Exception.Message) 'Yellow'
+      Say ('  source failed: ' + $_.Exception.Message)
       if (Test-Path $dest) { [IO.File]::Delete($dest) }
     }
   }
-  throw ('所有下载源都失败: ' + $name)
+  throw ('all download sources failed: ' + $name)
 }
 
 $sumsPath = $null; $bundlePath = $null; $runtimePath = $null
 if ($localBundle) {
-  Say ('使用本地安装包: ' + $localBundle)
+  Say ('Using local package: ' + $localBundle)
   $bundlePath = $localBundle
   $s = Join-Path $LocalDir $AssetSums
   if (Test-Path $s) { $sumsPath = $s }
 } else {
   $work = Join-Path $env:TEMP ('MuseInstall_' + [Guid]::NewGuid().ToString('N').Substring(0,8))
   New-Item -ItemType Directory -Force -Path $work | Out-Null
-  Say ('临时目录: ' + $work)
+  Say ('Temp dir: ' + $work)
   try {
     $sumsPath = Join-Path $work $AssetSums
     Get-Asset $AssetSums $sumsPath
@@ -95,59 +93,59 @@ if ($localBundle) {
     Get-Asset $AssetBundle $bundlePath
     if (-not $isArm) {
       $runtimePath = Join-Path $work $AssetRuntime
-      try { Get-Asset $AssetRuntime $runtimePath } catch { Say ('未取到运行库（可选）: ' + $_.Exception.Message) 'Yellow'; $runtimePath = $null }
+      try { Get-Asset $AssetRuntime $runtimePath } catch { Say ('runtime package not fetched (optional): ' + $_.Exception.Message); $runtimePath = $null }
     }
   } catch {
-    Fail 'download_failed' ('下载安装包失败: ' + $_.Exception.Message + ' —— 可挂代理后重跑，或在浏览器打开 https://github.com/' + $Repo + '/releases/latest 下载 4 个文件后右键 install.ps1 运行')
+    Fail 'download_failed' ('Package download failed: ' + $_.Exception.Message + ' -- retry with a proxy, or open https://github.com/' + $Repo + '/releases/latest in a browser and run install.ps1 next to the downloaded files.')
   }
 }
 
-# 4) SHA256 校验
+# 4) SHA256 verification
 if ($sumsPath) {
   $sumLine = Get-Content $sumsPath -Encoding UTF8 | Where-Object { $_ -match [regex]::Escape([IO.Path]::GetFileName($bundlePath)) } | Select-Object -First 1
   if (-not $sumLine -and $bundlePath -ne $AssetBundle) { $sumLine = Get-Content $sumsPath -Encoding UTF8 | Where-Object { $_ -match [regex]::Escape($AssetBundle) } | Select-Object -First 1 }
   if ($sumLine) {
     $expected = ($sumLine -split '\s+')[0].Trim().ToLower()
     $actual = (Get-FileHash $bundlePath -Algorithm SHA256).Hash.ToLower()
-    if ($actual -ne $expected) { Fail 'sha256_mismatch' ('安装包校验失败。期望 ' + $expected + ' 实际 ' + $actual + '（文件损坏或被篡改，请重新下载）') }
-    Say ('SHA256 校验通过: ' + $actual) 'Green'
+    if ($actual -ne $expected) { Fail 'sha256_mismatch' ('Package verification failed. expected ' + $expected + ' got ' + $actual + ' (file corrupted or tampered, download again)') }
+    Say ('SHA256 verified: ' + $actual)
     Write-Host ('MUSE_VERIFY_OK sha256=' + $actual)
   }
 }
-if ($VerifyOnly) { Say 'VerifyOnly: 停在安装前。'; exit 0 }
+if ($VerifyOnly) { Say 'VerifyOnly: stopping before install.'; exit 0 }
 
-# 5) 依赖 Microsoft.WindowsAppRuntime.2 >= 2.5.1.0
+# 5) dependency Microsoft.WindowsAppRuntime.2 >= 2.5.1.0
 $needArch = 'X64'
 if ($isArm) { $needArch = 'Arm64' }
 $dep = Get-AppxPackage -Name 'Microsoft.WindowsAppRuntime.2' -ErrorAction SilentlyContinue | Where-Object { $_.Architecture -eq $needArch -and [version]$_.Version -ge [version]'2.5.1.0' }
 if ($dep) {
-  Say ('依赖已满足: WindowsAppRuntime.2 ' + $dep.Version)
+  Say ('Dependency OK: WindowsAppRuntime.2 ' + $dep.Version)
 } elseif ($runtimePath -and (Test-Path $runtimePath)) {
-  Say ('安装依赖 ' + $AssetRuntime)
-  try { Add-AppxPackage -Path $runtimePath } catch { Say ('依赖安装警告: ' + $_.Exception.Message) 'Yellow' }
+  Say ('Installing dependency ' + $AssetRuntime)
+  try { Add-AppxPackage -Path $runtimePath } catch { Say ('dependency install warning: ' + $_.Exception.Message) }
 } else {
-  Say '缺少 WindowsAppRuntime.2 依赖且没有可装的包，安装可能失败。' 'Yellow'
+  Say 'WindowsAppRuntime.2 dependency missing and no runtime package available; install may fail.'
 }
 
-# 6) 安装主包
-Say ('安装 ' + [IO.Path]::GetFileName($bundlePath) + ' ...')
+# 6) install main package
+Say ('Installing ' + [IO.Path]::GetFileName($bundlePath) + ' ...')
 try {
   Add-AppxPackage -Path $bundlePath -ForceApplicationShutdown
 } catch {
-  Fail 'add_appx_failed' ('Add-AppxPackage 失败: ' + $_.Exception.Message + ' —— 可先卸载旧版: Get-AppxPackage Facebook.Muse | Remove-AppxPackage')
+  Fail 'add_appx_failed' ('Add-AppxPackage failed: ' + $_.Exception.Message + ' -- try removing the old version first: Get-AppxPackage Facebook.Muse | Remove-AppxPackage')
 }
 $inst = Get-AppxPackage -Name 'Facebook.Muse' -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $inst) { Fail 'not_registered' '安装后未查询到 Facebook.Muse' }
-if ($inst.Status -ne 'Ok') { Fail ('status_' + $inst.Status) '安装状态异常' }
-Say ('安装成功: ' + $inst.Name + ' ' + $inst.Version + ' ' + $inst.Architecture + ' status=' + $inst.Status) 'Green'
+if (-not $inst) { Fail 'not_registered' 'Facebook.Muse not found after install' }
+if ($inst.Status -ne 'Ok') { Fail ('status_' + $inst.Status) 'Package status is not Ok' }
+Say ('Installed: ' + $inst.Name + ' ' + $inst.Version + ' ' + $inst.Architecture + ' status=' + $inst.Status)
 Write-Host ('MUSE_INSTALL_OK version=' + $inst.Version)
 
-# 7) 启动
+# 7) launch
 if (-not $NoLaunch) {
   Start-Process 'explorer.exe' -ArgumentList ('shell:AppsFolder\' + $inst.PackageFamilyName + '!App')
-  Say '已启动 Muse。' 'Cyan'
+  Say 'Launched Muse.'
 }
-Say '提示1: 窗口没弹出 -> 看右下角托盘（可能在 ^ 里）点 Muse 图标。'
-Say '提示2: 英文界面 -> Settings -> General -> Language -> 中文(简体)。'
-Say '提示3: 首次使用需登录 Meta 账号，网络需能访问 Meta 服务。'
+Say 'Tip 1: no window? click the Muse icon in the system tray (inside ^).'
+Say 'Tip 2: English UI? Settings -> General -> Language -> Chinese (Simplified).'
+Say 'Tip 3: sign in with your Meta account; network must be able to reach Meta services.'
 exit 0
