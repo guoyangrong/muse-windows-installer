@@ -1,5 +1,9 @@
 # Muse from Meta · Windows 桌面端安装包（国区商店不可见）
 
+**Keywords:** Muse from Meta, Muse desktop, Muse Windows app, Muse desktop installer, Muse.msixbundle, Microsoft Store not currently available, region unavailable fix, sideload MSIX package, Muse 桌面端 国区安装
+
+> ⭐ 如果这个仓库帮你装上了 Muse，点一下页面右上角的 **Star** 支持一下，让更多人能搜到它。
+
 微软商店条目 **Muse from Meta** 在国区显示 "This product is not currently available"，挂梯子、改时区都没用。这里放官方原版签名包 + 一句话安装脚本，直接旁加载安装。
 
 ## 一句话搞定（把下面的话发给豆包 / WorkBuddy 等能操作电脑的 AI 助手）
